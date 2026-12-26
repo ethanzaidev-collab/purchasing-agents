@@ -8,7 +8,7 @@ from datetime import date
 import pytest
 
 from evals.questions import load
-from evals.reading import Recorded, answers_file, judge, score
+from evals.reading import Recorded, judge, score
 from purchasing.erp import Erp, demo_orders
 from purchasing.identity import PEOPLE
 from purchasing.language import ModelReader, order_numbers
@@ -67,8 +67,8 @@ async def test_the_judge_tells_right_from_wrong(erp: Erp, label: str, reply: obj
     assert result.understood is understood
 
 
-@pytest.mark.parametrize("split", ["dev", "test"])
-async def test_every_question_was_answered_and_can_be_scored(split: str) -> None:
-    if not answers_file(split).exists():
-        pytest.skip("the model has not been asked yet")
-    assert len(await score(split)) == len(load(split))
+@pytest.mark.parametrize(("split", "understood"), [("dev", 30), ("test", 91)])
+async def test_the_stored_answers_score_what_the_readme_says(split: str, understood: int) -> None:
+    results = await score(split)
+    assert len(results) == len(load(split))
+    assert sum(result.understood for result in results) == understood

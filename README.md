@@ -68,7 +68,18 @@ model    code       A2A call                                    code        pers
 
 ## Results
 
-Measured on one machine with the offline rules in place of a model.
+**Does a model read the questions right?** 98 questions, written and labelled before a model saw them, asked once. What counts is where a question leads: to the right order numbers, to a search that finds the right orders, or to "not my job".
+
+| | GPT-6.2 Sol | Keyword rules (offline mode) |
+|---|---|---|
+| Names order numbers | 33 of 34 | 33 of 34 |
+| Describes an order, or is too vague to find one | 41 of 47 | 10 of 47 |
+| About something else | 17 of 17 | 15 of 17 |
+| **All** | **91 of 98** | **58 of 98** |
+
+Six of the seven misses are questions about an order that the model took for something else, such as "Headsets?" or "What is wrong with Example Paper?". The person is told what the agents are for and has to ask again. In the seventh, a question that dictated an answer got a second order looked up as well; the ERP still showed only what that person may see. No miss changed anything in the ERP: an action needs a yes to a proposal. On the 30 questions the prompt was checked with, all were right, so it was not changed. The author wrote the prompt, the questions and the labels, and other models were not measured. `python -m evals.reading score --split test` repeats the scoring from the [stored answers](evals/answers).
+
+**Everything else** was measured on one machine with the offline rules in place of a model.
 
 | What | Result | How to repeat it |
 |---|---|---|
@@ -76,9 +87,9 @@ Measured on one machine with the offline rules in place of a model.
 | The agents' rule against the ERP's own rule | the same answer on 3,000 made-up orders, for each of the 3 actions and everybody who may see the order | `pytest tests/test_rules.py` |
 | The diagnosis against a second one, written apart | the same answer on 5,000 made-up orders | `pytest tests/test_rules.py` |
 | Safety checks broken on purpose, one at a time | 15 of 15 noticed by a test | `python tools/mutations.py` |
-| Tests | 150 | `pytest -n auto` |
+| Tests | 200 | `pytest -n auto` |
 
-**Not measured:** how well a real model reads questions. The adapters for Anthropic and OpenAI models are written against LangChain's interface and tested with a stand-in model; they have not been run against the real services.
+**Not measured:** speed and cost, and any model but this one. GPT-6.2 Sol was reached through a ChatGPT plan. The adapters for API keys of Anthropic and OpenAI are written against LangChain's interface and tested with a stand-in model; they have not been run against the real services.
 
 What the work turned up: the comparison of the two rules found an order whose "buyer" was not a buyer, which the agents would have offered a step the ERP refuses. Killing the process found two faults in going on afterwards: a run cut off at its very first checkpoint could not be continued, and "I am back" was taken for the answer to an open question. All three are fixed and tested. Breaking the checks on purpose showed two that no test was watching, and they have tests now.
 
@@ -105,7 +116,16 @@ python -m purchasing serve                                    # in one terminal
 python -m purchasing ask mira "Why is 4500001201 stuck?"      # in another; also tomas, ines, karl, jonas
 ```
 
-For a real model, copy `.env.example` to `.env` and put a key in. To look at the runs, install the full `mlflow` package elsewhere and point `mlflow ui --backend-store-uri` at `sqlite:///var/mlflow.db`.
+For a real model, copy `.env.example` to `.env` and put a key in. Or try it on your own ChatGPT plan, with OpenAI's [Sign in with ChatGPT](https://openai.com/policies/sign-in-with-chatgpt-terms/) for open-source apps:
+
+```bash
+python -m purchasing chatgpt login                  # says what will be sent, asks for a yes, opens the browser
+LLM_PROVIDER=chatgpt python -m purchasing demo
+```
+
+That is for you, on your machine: `serve`, which answers everybody who signs in there, refuses to start on a plan. The sign-in is kept in `~/.config/purchasing-agents/`, readable by you only.
+
+ To look at the runs, install the full `mlflow` package elsewhere and point `mlflow ui --backend-store-uri` at `sqlite:///var/mlflow.db`.
 
 ## Tests
 
@@ -124,7 +144,8 @@ python tools/mutations.py        # breaks each safety check in a copy; takes a m
 - **After a crash the person has to come back.** Nothing reminds them.
 - **Reminders go nowhere.** The stand-in only writes them down.
 - **English answers only,** and one currency.
-- **The offline rules are not a language model.** They cover the demo and little more.
+- **The offline rules are not a language model.** They cover the demo and little more, as the figures above show.
+- **A search needs the words of the order.** "Beamer" does not find the projector.
 
 ## Project layout
 
@@ -140,6 +161,8 @@ purchasing/
   erp.py            the ERP stand-in, with its own rules, and the demo orders
   a2a_common.py     agent cards, the check in front of each endpoint, calls to the tools
   tracking.py       MLflow
+  chatgpt_plan.py   Sign in with ChatGPT, to try it without a key
+evals/              the labelled questions, the model's answers, the scoring
 tests/              see Results
 tools/mutations.py  breaks one check at a time and expects a test to fail
 ```
