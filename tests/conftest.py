@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import itertools
+import os
 import socket
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
@@ -17,16 +19,27 @@ TODAY = date(2027, 1, 15)
 Open = Callable[[str], Awaitable[Conversation]]
 
 
+# Each worker has 50 ports of its own, below those the system hands out to outgoing connections. A port that the system
+# calls free can be taken by such a connection before the server gets to it.
+_WORKER = int(os.environ.get("PYTEST_XDIST_WORKER", "gw0").removeprefix("gw"))
+_FIRST_PORT = 20_000 + (int(os.environ.get("PURCHASING_TEST_BLOCK", "0")) + _WORKER) * 50
+_next = itertools.cycle(range(50))
+
+
 def free_ports(count: int) -> list[int]:
-    """Asks the system for ports nobody uses, so tests can run next to a demo and next to each other."""
-    sockets = [socket.socket() for _ in range(count)]
-    try:
-        for entry in sockets:
-            entry.bind(("127.0.0.1", 0))
-        return [entry.getsockname()[1] for entry in sockets]
-    finally:
-        for entry in sockets:
-            entry.close()
+    found: list[int] = []
+    for _ in range(100):
+        port = _FIRST_PORT + next(_next)
+        with socket.socket() as probe:
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            try:
+                probe.bind(("127.0.0.1", port))
+            except OSError:
+                continue
+        found.append(port)
+        if len(found) == count:
+            return found
+    raise RuntimeError("no free ports")
 
 
 def settings_for(folder: Path) -> Settings:

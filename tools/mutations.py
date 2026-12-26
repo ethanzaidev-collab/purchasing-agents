@@ -5,6 +5,7 @@ python tools/mutations.py
 
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import subprocess
@@ -122,8 +123,8 @@ MUTATIONS = [
 ]
 
 
-def broken(mutation: tuple[str, str, str, str, str]) -> str:
-    _, file, old, new, tests = mutation
+def broken(number: int) -> str:
+    _, file, old, new, tests = MUTATIONS[number]
     with tempfile.TemporaryDirectory(prefix="purchasing-mutation-") as folder:
         copy = Path(folder)
         for part in ("purchasing", "tests"):
@@ -134,8 +135,13 @@ def broken(mutation: tuple[str, str, str, str, str]) -> str:
         if text.count(old) != 1:
             return f"not applied: the text is there {text.count(old)} times"
         target.write_text(text.replace(old, new), encoding="utf-8")
+        ports = {**os.environ, "PURCHASING_TEST_BLOCK": str(100 + 4 * number)}  # three of these run side by side
         run = subprocess.run(
-            [sys.executable, "-m", "pytest", "-q", "-x", "-n", "4", tests], cwd=copy, capture_output=True, text=True
+            [sys.executable, "-m", "pytest", "-q", "-x", "-n", "4", tests],
+            cwd=copy,
+            capture_output=True,
+            text=True,
+            env=ports,
         )
         # Stopped at the first failure by several workers, pytest ends with 2, so the summary is what counts.
         return "caught" if re.search(r"\d+ failed", run.stdout) else f"SURVIVED, pytest ended with {run.returncode}"
@@ -143,7 +149,7 @@ def broken(mutation: tuple[str, str, str, str, str]) -> str:
 
 def main() -> int:
     with ThreadPoolExecutor(3) as pool:
-        results = list(pool.map(broken, MUTATIONS))
+        results = list(pool.map(broken, range(len(MUTATIONS))))
     for mutation, result in zip(MUTATIONS, results, strict=True):
         print(f"{result:<10} {mutation[0]}")
     caught = results.count("caught")
