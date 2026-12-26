@@ -139,6 +139,11 @@ class OfflineReader:
 def make_reader(provider: str, model: str, api_key: str) -> Reader:
     if provider == "offline":
         return OfflineReader()
+    if provider == "chatgpt":
+        from purchasing import chatgpt_plan
+
+        plan = chatgpt_plan.make(model)
+        return ModelReader(plan, plan.model_name)
     if provider == "anthropic":
         from langchain_anthropic import ChatAnthropic
 
@@ -148,5 +153,5 @@ def make_reader(provider: str, model: str, api_key: str) -> Reader:
 
         chat = ChatOpenAI(model=model, api_key=api_key, timeout=45, max_retries=1, max_completion_tokens=2000)
     else:
-        raise SystemExit(f"LLM_PROVIDER must be anthropic, openai or offline, not {provider!r}")
+        raise SystemExit(f"LLM_PROVIDER must be anthropic, openai, chatgpt or offline, not {provider!r}")
     return ModelReader(chat, model)

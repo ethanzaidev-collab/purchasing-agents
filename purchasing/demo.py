@@ -28,7 +28,9 @@ async def play(settings: Settings) -> int:
     with tempfile.TemporaryDirectory() as folder:
         own = replace(settings, data=Path(folder), today=date(2027, 1, 15))
         async with running(Build(own)) as build:
-            print(f"Five services on ports {own.signin_port} to {own.coordinator_port}. Model: {own.model}.")
+            print(
+                f"Five services on ports {own.signin_port} to {own.coordinator_port}. Model: {own.model or 'from your ChatGPT plan'}."
+            )
             print("Orders, people and suppliers are invented. Today is 15 January 2027.")
             signin, agent = own.url(own.signin_port), own.url(own.coordinator_port)
             people = {who: await Conversation.open(who, signin, agent) for who in ("mira", "tomas", "ines")}

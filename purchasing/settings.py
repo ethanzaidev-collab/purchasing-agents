@@ -15,7 +15,8 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from purchasing.identity import COORDINATOR, INVESTIGATOR, TOOLS
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_MODELS = {"anthropic": "claude-haiku-5-5", "openai": "gpt-6-luna", "offline": "offline-rules"}
+# "chatgpt" is a person's own ChatGPT plan; its model is chosen from what the account lists, see chatgpt_plan.py.
+DEFAULT_MODELS = {"anthropic": "claude-haiku-5-5", "openai": "gpt-6-luna", "chatgpt": "", "offline": "offline-rules"}
 
 
 def read_env_file(path: Path) -> dict[str, str]:
@@ -52,7 +53,7 @@ class Settings:
         provider = env.get("LLM_PROVIDER") or next((p for p, key in keys.items() if key), "offline")
         if provider not in DEFAULT_MODELS:
             raise SystemExit(f"LLM_PROVIDER must be one of {', '.join(DEFAULT_MODELS)}, not {provider!r}")
-        if provider != "offline" and not keys[provider]:
+        if provider not in ("offline", "chatgpt") and not keys[provider]:
             raise SystemExit(f"LLM_PROVIDER is {provider}, but {provider.upper()}_API_KEY is not set")
         base = int(env.get("PURCHASING_PORT", "8330"))
         return cls(

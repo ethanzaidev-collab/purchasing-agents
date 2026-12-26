@@ -1,10 +1,11 @@
-"""python -m purchasing demo | serve [service ...] | ask <person> <question>"""
+"""python -m purchasing demo | serve [service ...] | ask <person> <question> | chatgpt login|status|models|logout"""
 
 from __future__ import annotations
 
 import argparse
 import asyncio
 import contextlib
+import sys
 
 from purchasing.client import Conversation
 from purchasing.demo import play, show
@@ -48,8 +49,18 @@ def main() -> int:
     asker = commands.add_parser("ask", help="ask a question; 'serve' has to be running")
     asker.add_argument("person")
     asker.add_argument("question")
+    commands.add_parser("chatgpt", help="try the agents on your own ChatGPT plan: login, status, models, logout")
+    if sys.argv[1:2] == ["chatgpt"]:
+        from purchasing import chatgpt_plan
+
+        return chatgpt_plan.main(sys.argv[2:])
     options = parser.parse_args()
     settings = Settings.load()
+    if options.command == "serve" and settings.provider == "chatgpt":
+        raise SystemExit(
+            "A ChatGPT plan serves the person who signed in. These services answer everybody who signs in here, so they "
+            "do not start on one. Use an API key, or leave LLM_PROVIDER out."
+        )
     with contextlib.suppress(KeyboardInterrupt):
         if options.command == "demo":
             return asyncio.run(play(settings))
