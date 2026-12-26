@@ -1,5 +1,7 @@
 # Purchasing agents
 
+[![tests](https://github.com/ethanzaidev-collab/purchasing-agents/actions/workflows/tests.yml/badge.svg)](https://github.com/ethanzaidev-collab/purchasing-agents/actions/workflows/tests.yml)
+
 "Why is my order stuck?" Two agents find out, say what the order waits for, and offer the one step the person asking may take. They take it after a clear yes, once. Built on LangGraph, with A2A between the agents, MCP in front of the ERP, and MLflow for what every turn cost.
 
 > *This is a personal demo project on synthetic data.* Orders, people and suppliers are invented, and the ERP is a stand-in that runs on this machine. Nothing here has been run on a real SAP system, on SAP BTP or on SAP HANA.
@@ -88,7 +90,7 @@ MLflow stores the model's name, the version of the prompt, tokens, the time each
 
 ## Run it
 
-Built and tested on Python 3.14; the workflow is set up for 3.11 and 3.13. No key is needed: without one, a few keyword rules stand in for the model.
+Tested on Python 3.11, 3.13 and 3.14. No key is needed: without one, a few keyword rules stand in for the model.
 
 ```bash
 python -m venv .venv && . .venv/bin/activate
