@@ -1,0 +1,18 @@
+# Local working files: never publish these
+AGENTS.md
+CLAUDE.md
+DEV_GUIDE.md
+STATUS.md
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.pyc
+
+# Local data
+var/
+mlruns/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
